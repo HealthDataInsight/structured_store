@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Update the `rubyzip` development dependency to 3.7.1, which properly verifies AES-encrypted zip entries.
+- Update the `rubyzip` development dependency to 3.9.0, which properly verifies AES-encrypted zip entries and enforces entry size limits when reading.
 
 ## [1.1.3] - 2026-02-25
 
