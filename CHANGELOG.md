@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** require Rails `>= 8.0` and Ruby `>= 3.2.0` (previously Rails `>= 7.0`
   and Ruby `>= 3.1.0`). Rails 7.2 and earlier are end-of-life.
 - Test against Rails 8.0 and 8.1 via an Appraisal CI matrix.
+- `mise run test` runs the suite, starting a throwaway PostgreSQL when `DATABASE_URL` is unset.
+
+### Security
+
+- Update the `rubyzip` development dependency to 3.7.1, which properly verifies AES-encrypted zip entries.
 
 ## [1.1.3] - 2026-02-25
 
