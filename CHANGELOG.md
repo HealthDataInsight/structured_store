@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Update the `rubyzip` development dependency to 3.9.0, which properly verifies AES-encrypted zip entries and enforces entry size limits when reading.
+- Update `rack` to 3.2.9, `addressable` to 2.10.0, `websocket-driver` to 0.9.2,
+  `crass` to 1.0.10 and `action_text-trix` to 2.1.21 in the development lockfile.
 
 ## [1.1.3] - 2026-02-25
 
