@@ -2,11 +2,14 @@
 
 require 'structured_store/ref_resolvers/defaults'
 require 'test_helper'
+require_relative '../dummy/test/helpers/ref_resolver_test_helper'
 
 module StructuredStore
   module RefResolvers
     # This class tests the BlankRefResolver.
     class BlankRefResolverTest < ActiveSupport::TestCase
+      include RefResolverTestHelper
+
       test 'matching_ref_pattern' do
         assert_match BlankRefResolver.matching_ref_pattern, ''
 
@@ -218,7 +221,7 @@ module StructuredStore
         assert_includes options, %w[high high]
       end
 
-      test 'array with unsupported item type raises error' do
+      test 'array with unsupported item type is rejected' do
         schema = {
           '$schema' => 'https://json-schema.org/draft/2019-09/schema',
           'type' => 'object',
@@ -232,12 +235,9 @@ module StructuredStore
           }
         }
 
-        exception = assert_raises(RuntimeError) do
-          versioned_schema = VersionedSchema.new(json_schema: schema)
-          StoreRecord.new(store_versioned_schema: versioned_schema)
-        end
-
-        assert_equal 'Unsupported array item type: "object" for property \'complex_items\'', exception.message
+        assert_unsupported_property_rejected(
+          schema, 'complex_items', 'Unsupported array item type: "object" for property \'complex_items\''
+        )
       end
     end
   end

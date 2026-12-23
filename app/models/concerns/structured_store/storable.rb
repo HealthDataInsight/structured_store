@@ -24,7 +24,9 @@ module StructuredStore
     extend ActiveSupport::Concern
 
     included do
-      after_initialize :define_all_store_accessors!
+      # Records loaded from the database define their accessors lazily (see #method_missing),
+      # so loading a collection does not force a schema query per record.
+      after_initialize :define_all_store_accessors!, if: :new_record?
 
       class_attribute :_structured_store_configurations, default: []
     end
@@ -54,6 +56,19 @@ module StructuredStore
     end
 
     public
+
+    # Defines store accessors on first use for records loaded from the database.
+    def method_missing(name, ...)
+      return super unless define_store_accessors_lazily?
+
+      respond_to?(name) ? public_send(name, ...) : super
+    end
+
+    def respond_to_missing?(name, include_private = false)
+      return super unless define_store_accessors_lazily?
+
+      respond_to?(name, include_private)
+    end
 
     class_methods do
       # Configures a structured store column and creates the necessary associations.
@@ -118,11 +133,14 @@ module StructuredStore
         define_method "#{column_name}_json_schema" do
           send(schema_name)&.json_schema
         end
+
+        validate { validate_store_against_json_schema(column_name) }
       end
     end
 
     # Define accessors for all configured store columns
     def define_all_store_accessors!
+      @structured_store_accessors_defined = true
       _structured_store_configurations.each do |config|
         define_store_accessors_for_column(config[:column_name])
       end
@@ -142,8 +160,11 @@ module StructuredStore
 
       singleton_class.store_accessor(column_name.to_sym, json_schema_properties(column_name).keys)
 
-      property_resolvers(column_name).each_value do |resolver|
+      property_resolvers(column_name).each do |property_name, resolver|
         resolver.define_attribute.call(self)
+      rescue StandardError => e
+        # Keep the plain store accessor so the record still loads; VersionedSchema rejects such schemas.
+        Rails.logger.error("Cannot define attribute '#{property_name}' for column '#{column_name}': #{e.message}")
       end
     end
 
@@ -156,15 +177,35 @@ module StructuredStore
     def property_resolvers(column_name)
       return {} if column_name.nil?
 
+      inspector = schema_inspector(column_name)
       @property_resolvers ||= {}
-      @property_resolvers[column_name] ||= json_schema_properties(column_name).keys.index_with do |property_name|
-        StructuredStore::RefResolvers::Registry.matching_resolver(schema_inspector(column_name),
-                                                                  property_name,
-                                                                  { column_name: column_name })
+      cached_inspector, resolvers = @property_resolvers[column_name]
+      return resolvers if cached_inspector.equal?(inspector)
+
+      resolvers = json_schema_properties(column_name).keys.each_with_object({}) do |property_name, hash|
+        hash[property_name] = StructuredStore::RefResolvers::Registry.matching_resolver(
+          inspector, property_name, { column_name: column_name }
+        )
+      rescue StandardError => e
+        Rails.logger.error("Cannot resolve property '#{property_name}' for column '#{column_name}': #{e.message}")
       end
+      @property_resolvers[column_name] = [inspector, resolvers]
+      resolvers
     end
 
     private
+
+    # Validates the store column's contents against its JSON schema
+    #
+    # @param column_name [String] The name of the store column
+    def validate_store_against_json_schema(column_name)
+      schema = json_schema_for_column(column_name)
+      return unless schema.is_a?(Hash)
+
+      # Accessors read a nil property and a missing one alike, so nil values count as absent
+      data = (send(column_name) || {}).as_json.compact
+      JsonSchemaValidator.new(attributes: [column_name], schema: schema.as_json).validate_each(self, column_name, data)
+    end
 
     # Returns a SchemaInspector instance for the specified store column's JSON schema.
     #
@@ -172,8 +213,20 @@ module StructuredStore
     def schema_inspector(column_name)
       return nil if column_name.nil?
 
+      schema = json_schema_for_column(column_name)
       @schema_inspectors ||= {}
-      @schema_inspectors[column_name] ||= StructuredStore::SchemaInspector.new(json_schema_for_column(column_name))
+      cached = @schema_inspectors[column_name]
+      # Rebuild when the schema changes (e.g. the schema association was reassigned)
+      return cached if cached&.original_schema.equal?(schema)
+
+      @schema_inspectors[column_name] = StructuredStore::SchemaInspector.new(schema)
+    end
+
+    def define_store_accessors_lazily?
+      return false if @structured_store_accessors_defined || !defined?(@attributes) || @attributes.nil?
+
+      define_all_store_accessors!
+      true
     end
 
     # Retrieves the properties from the JSON schema for the specified store column
@@ -184,7 +237,8 @@ module StructuredStore
     def json_schema_properties(column_name)
       return {} if column_name.nil?
 
-      json_schema_for_column(column_name).fetch('properties', {})
+      schema = json_schema_for_column(column_name)
+      schema.is_a?(Hash) ? schema.fetch('properties', {}) : {}
     end
 
     # Gets the JSON schema for a specific store column
@@ -207,20 +261,18 @@ module StructuredStore
       return false if column_name.nil?
 
       schema = json_schema_for_column(column_name)
-      properties = json_schema_properties(column_name)
 
       if schema.blank?
         Rails.logger.info("This storable instance has no JSON schema for column '#{column_name}'")
         return false
       end
 
-      unless properties.is_a?(Hash)
-        Rails.logger.warn "The JSON schema for column '#{column_name}' does not contain " \
-                          "a valid 'properties' hash: #{properties.inspect}"
-        return false
-      end
+      # Check the schema's shape before reading its properties
+      return true if schema.is_a?(Hash) && json_schema_properties(column_name).is_a?(Hash)
 
-      true
+      Rails.logger.warn "The JSON schema for column '#{column_name}' is not an object with " \
+                        "a valid 'properties' hash: #{schema.inspect.truncate(200)}"
+      false
     end
   end
 end

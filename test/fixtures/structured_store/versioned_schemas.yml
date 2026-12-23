@@ -21,7 +21,7 @@ ui_preferences:
         type: "boolean"
         description: Whether user notifications are enabled
         default: true
-    required: ["theme"]
+    required: ["display_mode"]
     additionalProperties: false
 
 independent_sector:

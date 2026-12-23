@@ -44,6 +44,23 @@ module StructuredStore
       assert_empty versioned_schema.errors.details[:json_schema]
     end
 
+    test 'json_schema must be an object' do
+      versioned_schema = StructuredStore::VersionedSchema.new(json_schema: [])
+      versioned_schema.valid?
+
+      assert_includes versioned_schema.errors[:json_schema], 'must be a JSON object'
+    end
+
+    test 'json_schema properties must be supported by a resolver' do
+      versioned_schema = StructuredStore::VersionedSchema.new(
+        json_schema: { 'type' => 'object', 'properties' => { 'bar' => { '$ref' => '#/$defs/missing' } } }
+      )
+      versioned_schema.valid?
+
+      assert_includes versioned_schema.errors[:json_schema],
+                      'property "bar" is not supported: No definition for #/$defs/missing'
+    end
+
     test 'name validation' do
       versioned_schema = StructuredStore::VersionedSchema.new
       versioned_schema.valid?

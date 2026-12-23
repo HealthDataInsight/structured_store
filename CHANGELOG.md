@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test against Rails 8.0 and 8.1 via an Appraisal CI matrix.
 - `mise run test` runs the suite, starting a throwaway PostgreSQL when `DATABASE_URL` is unset.
 
+### Fixed
+
+- Store columns are now validated against their JSON schema, as documented. Properties set to `nil` are
+  treated as absent.
+- `VersionedSchema` rejects schemas that are not JSON objects or that use a property type or `$ref` no
+  registered resolver supports, and `create_versioned_schema` now raises when a schema fails validation.
+- Records whose schema has an unsupported property, or is not a JSON object, still load instead of raising;
+  the property keeps a plain store accessor and the problem is logged.
+- `$ref`s to draft 2019-09 `#/$defs/...` definitions are supported alongside `#/definitions/...`.
+- Property resolvers are rebuilt when a record's schema changes.
+- Records loaded from the database define their store accessors on first use, so eager loading the schema
+  association avoids a schema query per record, and `SchemaInspector` now memoizes the parsed schema.
+
 ### Security
 
 - Update the `rubyzip` development dependency to 3.9.0, which properly verifies AES-encrypted zip entries and enforces entry size limits when reading.

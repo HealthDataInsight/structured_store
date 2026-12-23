@@ -46,7 +46,7 @@ module StructuredStore
           }
         }
 
-        assert_unsupported_foo_type_raises(schema)
+        assert_unsupported_foo_type_rejected(schema)
       end
     end
   end

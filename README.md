@@ -249,6 +249,14 @@ preference.valid? # => true
 preference.notifications = "invalid" # Will cause validation error
 ```
 
+Properties set to `nil` are treated as absent when validating.
+
+`VersionedSchema` also rejects schemas that are not JSON objects, or that have a property whose type or
+`$ref` no registered resolver supports, so such schemas fail when they are installed rather than when
+records using them are loaded. Supported property types are `string`, `integer`, `boolean` and `array`,
+and `$ref`s may point to `#/definitions/...` or `#/$defs/...`. Register any custom resolvers (such as the
+`JsonDateRangeResolver` below) before installing schemas that use them.
+
 ### 6. Working with Array Properties
 
 StructuredStore supports JSON schema properties with `type: "array"` for both arrays with `$ref` items and arrays with direct type items.
