@@ -11,6 +11,8 @@ module StructuredStore
   class SchemaInspector
     MAX_JSON_INPUT_SIZE_BYTES = 1_048_576
 
+    attr_reader :original_schema
+
     def initialize(schema)
       @original_schema = schema
     end
@@ -25,8 +27,9 @@ module StructuredStore
       schema_hash.dig('properties', property_name.to_s)
     end
 
-    def definition_schema(definition_name)
-      schema_hash.dig('definitions', definition_name.to_s)
+    # @param keyword [String] 'definitions' or draft 2019-09's '$defs'
+    def definition_schema(definition_name, keyword = 'definitions')
+      schema_hash.dig(keyword, definition_name.to_s)
     end
 
     private
@@ -43,7 +46,7 @@ module StructuredStore
     end
 
     def schema_hash
-      @schema_hash =
+      @schema_hash ||=
         case @original_schema
         when Hash
           # TODO: ensure the hash is safe to use (e.g. not too large) # DevSkim: ignore DS176209

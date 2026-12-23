@@ -3,6 +3,7 @@
 require 'structured_store/ref_resolvers/defaults'
 require_relative '../../lib/custom_lookup_resolver'
 require 'test_helper'
+require_relative '../helpers/ref_resolver_test_helper'
 
 # This class is an example of a lookup class that could be used with the CustomLookupResolver.
 # It would typically be replaced with a real model class that interacts with the database.
@@ -32,6 +33,8 @@ module StructuredStore
   module RefResolvers
     # This class tests the CustomLookupResolver.
     class CustomLookupResolverTest < ActiveSupport::TestCase
+      include RefResolverTestHelper
+
       setup do
         CustomLookupResolver.register
       end
@@ -98,11 +101,7 @@ module StructuredStore
           }
         }
 
-        exception = assert_raises(RuntimeError) do
-          StoreRecord.new(store_versioned_schema: VersionedSchema.new(json_schema: schema))
-        end
-
-        assert_equal 'Unsupported attribute type: "object" for property \'foo\'', exception.message
+        assert_unsupported_foo_type_rejected(schema)
       end
 
       test 'options_array' do

@@ -62,7 +62,8 @@ class CustomForeignKeyRecordTest < ActiveSupport::TestCase
     schema = structured_store_versioned_schemas(:ui_preferences)
     record = CustomForeignKeyRecord.create!(
       name: 'Test Record',
-      preferences_versioned_schema: schema
+      preferences_versioned_schema: schema,
+      display_mode: 'dark'
     )
 
     # Verify the custom foreign key column is set correctly

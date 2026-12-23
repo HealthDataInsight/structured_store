@@ -15,11 +15,20 @@ module RefResolverTestHelper
     assert_equal 'bar', store_record.foo
   end
 
-  def assert_unsupported_foo_type_raises(schema)
-    exception = assert_raises(RuntimeError) do
-      build_store_record(schema)
-    end
+  # An unsupported type is rejected when the schema is saved, but a record already using it still loads
+  def assert_unsupported_foo_type_rejected(schema)
+    assert_unsupported_property_rejected(schema, 'foo', 'Unsupported attribute type: "object" for property \'foo\'')
+  end
 
-    assert_equal 'Unsupported attribute type: "object" for property \'foo\'', exception.message
+  def assert_unsupported_property_rejected(schema, property_name, message)
+    versioned_schema = StructuredStore::VersionedSchema.new(name: 'Unsupported', version: '1.0.0', json_schema: schema)
+
+    assert_not versioned_schema.valid?
+    assert_includes versioned_schema.errors[:json_schema],
+                    "property #{property_name.inspect} is not supported: #{message}"
+
+    store_record = StoreRecord.new(store_versioned_schema: versioned_schema)
+    store_record.public_send("#{property_name}=", nil)
+    assert_nil store_record.public_send(property_name)
   end
 end

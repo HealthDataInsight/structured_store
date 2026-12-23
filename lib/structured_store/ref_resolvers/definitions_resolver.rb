@@ -9,7 +9,7 @@ module StructuredStore
     # This class resolves $ref strings that point to definitions within the schema.
     class DefinitionsResolver < Base
       def self.matching_ref_pattern
-        %r{\A#/definitions/}
+        %r{\A#/(definitions|\$defs)/}
       end
 
       # Defines the rails attribute(s) on the given singleton class
@@ -48,8 +48,8 @@ module StructuredStore
       # @example
       #   resolver.local_definition  # => { "type" => "string" }
       def local_definition
-        definition_name = ref_string.sub('#/definitions/', '')
-        local_definition = parent_schema.definition_schema(definition_name)
+        keyword, definition_name = ref_string.delete_prefix('#/').split('/', 2)
+        local_definition = parent_schema.definition_schema(definition_name, keyword)
 
         raise "No definition for #{ref_string}" if local_definition.nil?
 

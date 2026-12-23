@@ -6,7 +6,7 @@ module StructuredStore
         dir.up do
           json_schema_string = Rails.root.join("db/structured_store_versioned_schemas/#{name}-#{version}.json").read
           json_schema = JSON.parse(json_schema_string)
-          ::StructuredStore::VersionedSchema.create(
+          ::StructuredStore::VersionedSchema.create!(
             name: name,
             version: version,
             json_schema: json_schema
