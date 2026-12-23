@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Store columns are now validated against their JSON schema, as documented. Properties set to `nil` are
   treated as absent.
 - `VersionedSchema` rejects schemas that are not JSON objects or that use a property type or `$ref` no
-  registered resolver supports, and `create_versioned_schema` now raises when a schema is invalid.
+  registered resolver supports, and `create_versioned_schema` now raises when a schema fails validation.
 - Records whose schema has an unsupported property, or is not a JSON object, still load instead of raising;
   the property keeps a plain store accessor and the problem is logged.
 - `$ref`s to draft 2019-09 `#/$defs/...` definitions are supported alongside `#/definitions/...`.
